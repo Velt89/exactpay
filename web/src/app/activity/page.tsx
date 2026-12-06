@@ -1,20 +1,32 @@
 "use client";
 
-import { getLogsChunked, invoicePayAbi, txUrl } from "@aevum-kit/aevum";
+import { invoicePayAbi, txUrl } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { formatUnits, getAbiItem, type PublicClient } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
 import { useToken } from "@/components/useToken";
+import { getLogsParallel } from "@/lib/logs";
 import { useNetwork } from "@/lib/network";
 import { orderLabel, short } from "@/lib/order";
 
-const WINDOWS = [
+// blocks: null = every payment since InvoicePay was deployed. This is the
+// default: a fixed recent window silently hides older payments (the demo
+// payments sit ~740k blocks behind the head), which reads as "nothing ever
+// happened here" to a first-time visitor.
+const WINDOWS: { blocks: bigint | null; label: string }[] = [
+  { blocks: null, label: "All payments" },
   { blocks: 1_000n, label: "Last 1k blocks" },
   { blocks: 5_000n, label: "Last 5k blocks" },
   { blocks: 20_000n, label: "Last 20k blocks" },
 ];
+
+// InvoicePay deploy block on Aevum testnet (README), used when the deploy-block
+// env var is unset so "All payments" never scans from genesis.
+const AEVUM_DEPLOY_BLOCK = 3_802_447n;
+
+const PAID_EVENT = getAbiItem({ abi: invoicePayAbi, name: "Paid" });
 
 export default function ActivityPage() {
   const { net } = useNetwork();
@@ -25,25 +37,26 @@ export default function ActivityPage() {
   const client = usePublicClient({ chainId: appChain.id }) as PublicClient | undefined;
   const { address } = useAccount();
   const token = useToken();
-  const [windowSize, setWindowSize] = useState(5_000n);
+  const [windowSize, setWindowSize] = useState<bigint | null>(null);
   const [onlyMine, setOnlyMine] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const logs = useQuery({
-    queryKey: ["paid-logs", appChain.id, invoicePayAddress, windowSize.toString(), onlyMine ? address : null],
+    queryKey: ["paid-logs", appChain.id, invoicePayAddress, windowSize?.toString() ?? "all", onlyMine ? address : null],
     enabled: Boolean(client && invoicePayAddress),
     queryFn: async () => {
       const head = await client!.getBlockNumber();
-      let from = head > windowSize ? head - windowSize + 1n : 0n;
-      if (deployBlock !== undefined && deployBlock > from) from = deployBlock;
+      const floor = deployBlock ?? (appChain.id === 44005 ? AEVUM_DEPLOY_BLOCK : 0n);
+      let from = windowSize === null ? floor : head > windowSize ? head - windowSize + 1n : 0n;
+      if (floor > from) from = floor;
       setProgress(0);
-      const result = await getLogsChunked(client!, {
+      const result = await getLogsParallel(client!, {
         address: invoicePayAddress!,
-        event: getAbiItem({ abi: invoicePayAbi, name: "Paid" }),
+        event: PAID_EVENT,
         args: onlyMine && address ? { payer: address } : undefined,
         fromBlock: from,
         toBlock: head,
-        onProgress: (done, total) => setProgress(total ? Number((done * 100n) / total) : 100),
+        onProgress: setProgress,
       });
       return { from, head, items: [...result].reverse() };
     },
@@ -102,7 +115,8 @@ export default function ActivityPage() {
                 <span style={{ width: `${progress}%` }} />
               </div>
               <p className="fine" style={{ marginTop: 8 }}>
-                Scanning {windowSize.toLocaleString("en-US")} blocks, 1,000 at a time… {progress}%
+                Scanning {windowSize === null ? "every block since InvoicePay was deployed" : `${windowSize.toLocaleString("en-US")} blocks`},
+                1,000 at a time… {progress}%
               </p>
             </div>
           )}

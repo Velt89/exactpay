@@ -55,7 +55,14 @@ export default function PayPage() {
   const [txHash, setTxHash] = useState<Hash | null>(null);
   const [block, setBlock] = useState<bigint | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
+  // Ticking clock, not mount time: an invoice can expire while this page sits
+  // open, and the Expired state must appear without a reload (assertPayable
+  // re-checks on-chain before any signature regardless).
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const invoice = useReadContract({
     address: invoicePayAddress,
@@ -105,7 +112,9 @@ export default function PayPage() {
   const wrongPayer =
     inv !== undefined && inv.expectedPayer !== ZERO && address !== undefined && address.toLowerCase() !== inv.expectedPayer.toLowerCase();
   const restricted = inv !== undefined && inv.expectedPayer !== ZERO;
-  const needsConfirm = Boolean(name);
+  // Fail closed on a failed name lookup: "couldn't check" must not read as
+  // "unregistered payee" and let the payment through without the CoP tick.
+  const needsConfirm = Boolean(name) || payeeName.isError;
   const blocked =
     !inv || inv.status !== 1 || expired || wrongPayer || (needsConfirm && !confirmed) || !enoughBalance;
 
@@ -394,6 +403,16 @@ export default function PayPage() {
               </div>
             ) : payeeName.isLoading ? (
               <p className="fine">Looking up the merchant in the PayeeDirectory…</p>
+            ) : payeeName.isError ? (
+              <div className="notice bad" role="alert">
+                <strong>Couldn&apos;t check the payee name</strong>
+                <span>
+                  The PayeeDirectory lookup failed, so this payment stays blocked until the check runs.{" "}
+                  <button type="button" className="btn small" onClick={() => payeeName.refetch()}>
+                    Try again
+                  </button>
+                </span>
+              </div>
             ) : name ? (
               <>
                 <p style={{ fontSize: 17 }}>
@@ -425,7 +444,7 @@ export default function PayPage() {
           <div className="modes" role="radiogroup" aria-label="Payment mode">
             {(
               [
-                { id: "gasless", title: "Gasless", tag: "EIP-3009", desc: relay.isLoading ? "Checking whether the gasless relayer is available…" : gaslessAvailable ? "Sign once. A relayer submits it. You need no tQDAY." : "Off: set RELAYER_PRIVATE_KEY in web/.env.local to enable." },
+                { id: "gasless", title: "Gasless", tag: "EIP-3009", desc: relay.isLoading ? "Checking whether the gasless relayer is available…" : relay.isError ? "Couldn't check the gasless relayer. Standard mode still works." : gaslessAvailable ? "Sign once. A relayer submits it. You need no tQDAY." : "Off: set RELAYER_PRIVATE_KEY in web/.env.local to enable." },
                 { id: "standard", title: "Standard", tag: "approve + pay", desc: "Two wallet transactions. You pay gas in tQDAY." },
               ] as const
             ).map((m) => (

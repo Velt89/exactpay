@@ -32,7 +32,10 @@ const all: Record<NetworkKey, Network> = {
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_AEVUM),
     invoicePay: address(process.env.NEXT_PUBLIC_INVOICEPAY_AEVUM),
     directory: address(process.env.NEXT_PUBLIC_DIRECTORY_AEVUM),
-    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
+    // InvoicePay/PayeeDirectory deploy block on Aevum testnet (README). Defaulting
+    // here keeps every event scan (Activity, Invoices, Receipts) from starting at
+    // genesis when NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM is unset.
+    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM) ?? 3_802_447n,
     hasExplorer: true,
   },
   fork: {

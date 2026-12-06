@@ -1,6 +1,6 @@
 "use client";
 
-import { erc20Abi, getLogsChunked, invoicePayAbi } from "@aevum-kit/aevum";
+import { erc20Abi, invoicePayAbi } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { formatUnits, getAbiItem, isAddress, keccak256, parseUnits, toHex, zeroH
 import { useAccount, useConfig, usePublicClient } from "wagmi";
 import { readContract, simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { useToken } from "@/components/useToken";
+import { getLogsParallel } from "@/lib/logs";
 import { useNetwork } from "@/lib/network";
 import { explain } from "@/lib/errors";
 import { newOrderId, orderLabel, short } from "@/lib/order";
@@ -56,7 +57,7 @@ export default function InvoicesPage() {
     queryKey: ["my-invoices", appChain.id, invoicePayAddress, address],
     enabled: Boolean(client && invoicePayAddress && address),
     queryFn: async () => {
-      const created = await getLogsChunked(client!, {
+      const created = await getLogsParallel(client!, {
         address: invoicePayAddress!,
         event: getAbiItem({ abi: invoicePayAbi, name: "InvoiceCreated" }),
         args: { merchant: address! },

@@ -155,7 +155,7 @@ export default function HomePage() {
                 </div>
                 <p className="step-who">
                   The pay page looks the merchant up in the <Link href="/directory">PayeeDirectory</Link>: &ldquo;You are paying{" "}
-                  <strong>Baiwor Bakery</strong>&rdquo;, full address shown, tick to confirm. No name registered? A warning tells the
+                  <strong>baiwor bakery</strong>&rdquo;, full address shown, tick to confirm. No name registered? A warning tells the
                   payer to verify the address out-of-band.
                 </p>
               </div>
@@ -269,7 +269,7 @@ export default function HomePage() {
                 <a href={links.faucetWeb} target="_blank" rel="noreferrer">
                   faucet.qday.info
                 </a>{" "}
-                — paste your wallet address for tQDAY and tUSD8.
+                — paste your wallet address for tQDAY (needs a small Ethereum mainnet balance; tUSD8 comes from the Discord faucet).
               </li>
               <li>Discord: {DISCORD_FAUCET}</li>
               <li>Gasless payment needs no tQDAY at all — the relayer pays the gas.</li>

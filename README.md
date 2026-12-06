@@ -50,6 +50,8 @@ Real transactions from the demo flow (merchant = `baiwor bakery`):
 | Invoice #1 paid (standard rail) | [0x8193…7e8b](https://explorer-test.qday.info/tx/0x8193821461ad0740d628d694fbe82ba6b6ce0dc3ce2fd1040dfe429033a77e8b) |
 | Invoice #2 created — 1.50 tUSD8 | [0x39e1…83c](https://explorer-test.qday.info/tx/0x39e130f17bcd5fe2441c29fe3be52279b4268588e06f1787e667eb71a226b83c) |
 | Invoice #2 paid (gasless, relayer-submitted) | [0xdda2…2be](https://explorer-test.qday.info/tx/0xdda24a36888ae6c660e3f80fb9fb39e555bfa8d72f650dd4c4cbfa48e1eff2be) |
+| Invoice #4 created — 0.05 tUSD8, payer-restricted | [0xabca…f647](https://explorer-test.qday.info/tx/0xabca4e7fe2e1673e3ce782595858e40672c209b4cf0a3885ff77385c6bf1f647) |
+| Invoice #4 paid (gasless, through the live Vercel relayer) | [0xed47…99ec](https://explorer-test.qday.info/tx/0xed4731a03a1e529239bad52aad407b466baffbfb4df0b63551e55013c2f699ec) |
 
 ## Architecture
 

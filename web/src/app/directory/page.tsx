@@ -206,7 +206,7 @@ export default function DirectoryPage() {
                 ) : (
                   <>
                     <label className="stack" style={{ gap: 6 }}>
-                      <span className="fine">Name (stored lowercase, e.g. baiwor-bakery)</span>
+                      <span className="fine">Name (stored lowercase, e.g. baiwor bakery)</span>
                       <input
                         className="field"
                         placeholder="your-name"
@@ -249,7 +249,7 @@ export default function DirectoryPage() {
               <span className="fine">By name</span>
               <input
                 className="field"
-                placeholder="baiwor-bakery"
+                placeholder="baiwor bakery"
                 value={lookupName}
                 onChange={(e) => setLookupName(e.target.value)}
               />

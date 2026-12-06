@@ -1,13 +1,14 @@
 "use client";
 
-import { addressUrl, getLogsChunked, invoicePayAbi, txUrl } from "@aevum-kit/aevum";
+import { addressUrl, invoicePayAbi, txUrl } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { formatUnits, getAbiItem, isHash, isHex, type Hex, type PublicClient } from "viem";
+import { formatUnits, getAbiItem, isHash, isHex, parseEventLogs, type Hash, type Hex, type PublicClient } from "viem";
 import { usePublicClient, useReadContract, useTransactionReceipt } from "wagmi";
 import { useToken } from "@/components/useToken";
 import { networkByChainId } from "@/lib/env";
+import { getLogsParallel } from "@/lib/logs";
 import { useNetwork } from "@/lib/network";
 import { orderLabel } from "@/lib/order";
 
@@ -41,20 +42,37 @@ export default function ReceiptPage() {
   });
 
   // The Paid event is the receipt: find it on-chain rather than trusting the link.
+  // Fast path: when the link carries a tx, verify that tx's own logs contain this
+  // invoice's Paid event from InvoicePay (the Checkout Paid event shares the topic,
+  // so the emitting address must match too). Only scan history when the link tx
+  // doesn't check out — a since-deploy scan is hundreds of log calls.
   const paidLog = useQuery({
-    queryKey: ["paid-log", appChain.id, invoicePayAddress, invoiceId],
+    queryKey: ["paid-log", appChain.id, invoicePayAddress, invoiceId, tx ?? null],
     enabled: Boolean(client && invoicePayAddress && validId),
-    queryFn: async () => {
-      const logs = await getLogsChunked(client!, {
+    queryFn: async (): Promise<Hash | null> => {
+      if (tx) {
+        try {
+          const receipt = await client!.getTransactionReceipt({ hash: tx });
+          const matches = parseEventLogs({ abi: invoicePayAbi, eventName: "Paid", logs: receipt.logs }).filter(
+            (l) =>
+              l.address.toLowerCase() === invoicePayAddress!.toLowerCase() &&
+              l.args.invoiceId?.toLowerCase() === (invoiceId as Hex).toLowerCase(),
+          );
+          if (matches.length > 0) return tx;
+        } catch {
+          // Tx unreadable (unknown hash, RPC hiccup): fall through to the scan.
+        }
+      }
+      const logs = await getLogsParallel(client!, {
         address: invoicePayAddress!,
         event: getAbiItem({ abi: invoicePayAbi, name: "Paid" }),
         args: { invoiceId: invoiceId as Hex },
         fromBlock: deployBlock ?? 0n,
       });
-      return logs.at(-1) ?? null;
+      return logs.at(-1)?.transactionHash ?? null;
     },
   });
-  const foundTx = paidLog.data?.transactionHash;
+  const foundTx = paidLog.data ?? undefined;
   // Only show transaction details if the transaction in the link really is the payment.
   const txMatches = Boolean(tx && foundTx && tx.toLowerCase() === foundTx.toLowerCase());
   const shownTx = txMatches ? tx : foundTx;

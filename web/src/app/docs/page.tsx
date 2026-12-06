@@ -9,6 +9,7 @@ const HACKATHON_URL = "https://dorahacks.io/hackathon/qday/detail";
 const DISCORD_URL = "https://discord.gg/bYPhjmrSfK";
 
 const sections = [
+  { id: "exactpay", label: "ExactPay: contracts & live proof" },
   { id: "challenge", label: "The challenge" },
   { id: "quickstart", label: "Quickstart" },
   { id: "network", label: "Network details" },
@@ -64,6 +65,90 @@ export default function DocsPage() {
         </nav>
 
         <article className="docs-body">
+          <section id="exactpay">
+            <h2>ExactPay: contracts &amp; live proof</h2>
+            <p>
+              This app is <strong>ExactPay</strong>, an Invoice Payments entry built on the Aevum Starter Kit (the kit reference follows
+              below). The kit&apos;s <code>Checkout</code> lets anyone pay <em>any</em> amount for an order id — <code>pay(orderId, 1)</code>{" "}
+              marks an order paid for 0.000001 tUSD8. ExactPay moves the amount on-chain at creation time so that class of short-payment is
+              impossible, and adds Confirmation of Payee before the payer signs.
+            </p>
+            <div className="table-wrap">
+              <table className="data docs-table">
+                <thead>
+                  <tr>
+                    <th>Contract</th>
+                    <th>What it does</th>
+                    <th>Address (Aevum testnet)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <code>InvoicePay</code>
+                    </td>
+                    <td>
+                      Merchant-fixed exact amount, expiry, optional designated payer, cancel/refund. <code>pay</code> pulls exactly{" "}
+                      <code>invoice.amount</code> — there is no amount parameter to abuse. Gasless rail: EIP-3009{" "}
+                      <code>ReceiveWithAuthorization</code> with nonce <code>keccak256(contract, invoiceId)</code>, submitted by the relayer.
+                    </td>
+                    <td>
+                      <a href="https://explorer-test.qday.info/address/0xc6C7aa266eE2Bad2f1d12D09Ebef706bAf934702" target="_blank" rel="noreferrer">
+                        <code className="wrap">0xc6C7aa266eE2Bad2f1d12D09Ebef706bAf934702</code>
+                      </a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>PayeeDirectory</code>
+                    </td>
+                    <td>
+                      Confirmation of Payee: a payee claims a unique human name (the demo merchant is <code>baiwor bakery</code>). The pay
+                      page shows “You are paying <strong>baiwor bakery</strong>” with the full address and requires an explicit confirmation
+                      tick. A listing is a claim, not a verification — the UI says so.
+                    </td>
+                    <td>
+                      <a href="https://explorer-test.qday.info/address/0x5c17A736dB5DE648d5E2901038FCDd75Ba5121f2" target="_blank" rel="noreferrer">
+                        <code className="wrap">0x5c17A736dB5DE648d5E2901038FCDd75Ba5121f2</code>
+                      </a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Deployed at block 3,802,447. Live transactions a judge can verify on the explorer or via the receipts in this app:</p>
+            <ul>
+              <li>
+                Invoice #1 — 1.25 tUSD8, standard rail:{" "}
+                <a href="https://explorer-test.qday.info/tx/0x8193821461ad0740d628d694fbe82ba6b6ce0dc3ce2fd1040dfe429033a77e8b" target="_blank" rel="noreferrer">
+                  pay tx
+                </a>
+              </li>
+              <li>
+                Invoice #2 — 1.50 tUSD8, gasless (relayer-submitted):{" "}
+                <a href="https://explorer-test.qday.info/tx/0xdda24a36888ae6c660e3f80fb9fb39e555bfa8d72f650dd4c4cbfa48e1eff2be" target="_blank" rel="noreferrer">
+                  pay tx
+                </a>
+              </li>
+              <li>
+                Invoice #4 — 0.05 tUSD8, paid gaslessly through this app&apos;s live relayer:{" "}
+                <a href="https://explorer-test.qday.info/tx/0xed4731a03a1e529239bad52aad407b466baffbfb4df0b63551e55013c2f699ec" target="_blank" rel="noreferrer">
+                  relay tx
+                </a>
+              </li>
+            </ul>
+            <p>
+              Try it: open <a href="/invoices">Invoices</a> to issue one, share the <code>/pay/…</code> link, and pay it in Standard or
+              Gasless mode. The <code>Paid</code> event is the receipt — see <a href="/activity">Activity</a>. Tests: 17 unit tests for{" "}
+              <code>InvoicePay</code> + <code>PayeeDirectory</code> plus fork tests of both rails against the real tUSD8 (<code>make check</code>).
+            </p>
+            <p>
+              The sections below are the Aevum Starter Kit reference ExactPay was built on. Where they say <code>Checkout</code> or{" "}
+              <code>NEXT_PUBLIC_CHECKOUT_*</code>, ExactPay&apos;s equivalents are <code>InvoicePay</code> / <code>PayeeDirectory</code> and{" "}
+              <code>NEXT_PUBLIC_INVOICEPAY_*</code> / <code>NEXT_PUBLIC_DIRECTORY_*</code>.
+            </p>
+          </section>
+
           <section id="challenge">
             <h2>Aevum Builder Challenge #1</h2>
             <p>
@@ -116,7 +201,7 @@ export default function DocsPage() {
             </p>
             <Code>{`
 git clone --recursive ${repoUrl}.git
-cd aevum-starter-kit
+cd exactpay
 make install          # Solidity libs + JS packages
 make check            # build, Shanghai opcode check, unit tests, fork tests
 `}</Code>
