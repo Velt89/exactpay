@@ -213,6 +213,23 @@ table.data td { padding: 12px 16px; border-bottom: 1px solid var(--line); white-
 table.data tr:last-child td { border-bottom: 0; }
 table.data td.right, table.data th.right { text-align: right; }
 
+/* Activity table on phones: five nowrap columns cannot fit 360px, so each
+   payment becomes a stacked two-column card — invoice + amount on the first
+   row, payer + block on the second, links across the third. Nothing is
+   hidden and no sideways scrolling is needed to reach Block/Links. */
+@media (max-width: 640px) {
+  table.data.activity-table thead { display: none; }
+  table.data.activity-table tr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  table.data.activity-table tr:last-child { border-bottom: 0; }
+  table.data.activity-table td { border-bottom: 0; padding: 2px 0; white-space: normal; }
+  table.data.activity-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 600; }
+  table.data.activity-table td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  table.data.activity-table td:nth-child(2) { grid-column: 1; grid-row: 2; color: var(--text-muted); }
+  table.data.activity-table td:nth-child(4) { grid-column: 2; grid-row: 2; color: var(--text-muted); }
+  table.data.activity-table td:nth-child(4)::before { content: "Block "; }
+  table.data.activity-table td:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
+}
+
 .progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
 @media (prefers-reduced-motion: reduce) { .progress > span { transition: none; } }

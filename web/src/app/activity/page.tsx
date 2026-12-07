@@ -131,7 +131,7 @@ export default function ActivityPage() {
 
           {logs.data && logs.data.items.length > 0 && (
             <div className="table-wrap">
-              <table className="data">
+              <table className="data activity-table">
                 <thead>
                   <tr>
                     <th>Invoice</th>
